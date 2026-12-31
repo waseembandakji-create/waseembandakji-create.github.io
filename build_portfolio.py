@@ -24,7 +24,26 @@ def probe(path):
     return json.loads(run(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(path)]))
 
 
+PHOTO_TITLES = {
+    '8ea49bdd5e7879ef0e598b42255225ff0917072b976499f5b13999d1b1f2bb37': ('Festive Cookie Styling', 'تصوير الكوكيز بأجواء احتفالية'),
+    '5e31899ca5a7dd83728b8cfd3f6dc5630edef33170c508cc48ba8d9fd988a5a8': ('Sushi Presentation', 'تقديم السوشي بأسلوب أنيق'),
+    '22af4d8ba60b0c80c7d4c4048c8cddd891d8466864979fce3f14703365b5da1d': ('Sushi Flat Lay', 'تصوير السوشي من الأعلى'),
+    '26cf89cf942b5a41dc687ac90b50acec859cb986acb6f82219919b66f1a3cf90': ('Loaded Fries On the Go', 'تصوير البطاطا بالصلصات داخل السيارة'),
+    '511e38736402dae68b74d0bf13a3ce19bbea0b9fe1c4c192c4605ff9e4954be4': ('Sandwich Lifestyle Shot', 'تصوير الساندويش بأسلوب لايف ستايل'),
+    '8921fb95bc59932fa71349e1881639b395ec266cac19e9be08c841ef454176e4': ('Layered Jewelry Editorial', 'تصوير وتنسيق قطع المجوهرات'),
+    'ad5676f9568b564f17923a470df39300be79f742e6eb4a883c956df2ab542ed9': ('Gold Jewelry by the Pool', 'تصوير المجوهرات بجانب المسبح'),
+    'a4fe1336c33a0b00c2c806942020df050cb9ffc8e74a03ea3e523788dc4814d2': ('Statement Ring on Red', 'تصوير خاتم على خلفية حمراء'),
+    'd93a7c805933d3869f735fccf5225ab69e6ca3c53d2bd73577c821a96b85e6ca': ('Minimal Gold Rings and Bracelet', 'تصوير خواتم وسوار ذهبي'),
+    'df89c45cbea8f408acb2b55d5768f67f7926abdc0650cb78a9e18d9879df4593': ('Gold Chain Bracelet', 'تصوير سوار بسلسلة ذهبية'),
+    '1ebc6db4a35738cd745a6779acffffbfbdbd7a699871a617c298c2aa102e9e5e': ('Gold Earrings in a Mirror', 'تصوير أقراط ذهبية في المرآة'),
+    '1557b265bad7280e161ed73a55c32e82806f48d1bed1afdb1c7a6a873d62e3a6': ('Gemstone Earrings in a Mirror', 'تصوير أقراط بالأحجار الملونة في المرآة'),
+    '219a71c0c562dc9a6d155c4540efd62d5d4e15fc89e7adcd14dc166f74ee876e': ('Gold Pendant Necklace', 'تصوير قلادة ذهبية'),
+}
+
 def title_for(path, ar):
+    if path.parent.name == "photography":
+        photo_title = PHOTO_TITLES.get(hashlib.sha256(path.read_bytes()).hexdigest())
+        if photo_title: return photo_title[int(ar)]
     parts = [p.strip() for p in path.stem.split(' -- ', 1)]
     title = parts[1] if ar and len(parts) == 2 and parts[1] else parts[0]
     return title.strip()[:140] or ('عمل جديد' if ar else 'New work')
@@ -42,7 +61,14 @@ def uploaded(root, category):
     if any(f.suffix.lower() not in valid or f.stat().st_size > LIMIT or f.stat().st_size == 0 for f in files):
         raise ValueError(f'Unsupported or oversized file in uploads/{category}; use image files or MP4 videos up to 25 MiB as appropriate.')
     # Deterministic order; filenames can begin with YYYY-MM-DD to order work by date.
-    return sorted(files, key=lambda f:f.name.casefold(), reverse=True)
+    ordered = sorted(files, key=lambda f:f.name.casefold(), reverse=True)
+    if category == 'photography':
+        seen = set(); unique = []
+        for f in ordered:
+            digest = hashlib.sha256(f.read_bytes()).hexdigest()
+            if digest not in seen: unique.append(f); seen.add(digest)
+        return unique
+    return ordered
 
 
 def prepare_image(src, out, category):
