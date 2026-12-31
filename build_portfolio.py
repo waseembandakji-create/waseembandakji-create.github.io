@@ -10,7 +10,7 @@ from html.parser import HTMLParser
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent
-IMAGES = {'.jpg', '.jpeg', '.png', '.webp'}
+IMAGES = {'.jpg', '.jpeg', '.jfif', '.png', '.webp'}
 VIDEO = {'.mp4', '.mov', '.webm'}
 CATEGORIES = {'photography': ('products', 'v2-grid-photos'), 'reels': ('reels', 'media-grid reels-grid'), 'design': ('design', 'v2-grid-design')}
 LIMIT = 25 * 1024 * 1024
@@ -50,7 +50,7 @@ def prepare_image(src, out, category):
     info = probe(src); streams = info.get('streams', [])
     if not streams or streams[0].get('codec_name') not in {'mjpeg','png','webp'}:
         raise ValueError(f'Not a supported image: {src.name}')
-    name = 'upload-'+key_for(src, category)+src.suffix.lower()
+    name = 'upload-'+key_for(src, category)+('.jpg' if src.suffix.lower() == '.jfif' else src.suffix.lower())
     # Keep supplied pixels and original file bytes; cards use the existing layout.
     shutil.copyfile(src, out/name)
     return {'src':name,'file':src}
